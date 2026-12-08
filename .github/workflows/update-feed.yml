@@ -1,11 +1,21 @@
 name: update-podcast-feed
 on:
-  schedule: [{cron: "7,37 * * * *"}]  # every 30 min
+  # Episodes publish around 09:05 and 13:05 America/Sao_Paulo (UTC-3).
+  # Run shortly after each one, plus one safety run 30 minutes later,
+  # instead of every 30 minutes all day (48 runs/day piled up in the
+  # GitHub queue on 2026-12-08 and delayed the YouTube import).
+  schedule:
+    - cron: "25,55 12,16 * * *"
   workflow_dispatch:
 permissions: {contents: write, pages: write, id-token: write}
+# A newer run replaces a queued stale one instead of waiting behind it.
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     environment: {name: github-pages}
     steps:
       - uses: actions/checkout@v4
