@@ -4,7 +4,7 @@
 Preserves every episode/enclosure as-is; only adds channel-level tags
 that YouTube/Spotify require for RSS import. Stdlib only.
 """
-import sys, urllib.request
+import re, sys, urllib.request
 import xml.etree.ElementTree as ET
 
 SRC = "https://muse.ai/podcasts/feed/1363960090139930/50a2e3bf-b4a1-4385-8ef5-b82fe1a865d9"
@@ -34,6 +34,10 @@ def transform(xml_bytes: bytes) -> bytes:
     # insert before first <item>
     idx = next((i for i, c in enumerate(channel) if c.tag == "item"), len(channel))
     channel.insert(idx, owner); channel.insert(idx, author)
+    # strip the "AI Generated" suffix Muse appends to descriptions
+    for desc in root.iter("description"):
+        if desc.text:
+            desc.text = re.sub(r"\s*AI Generated\s*$", "", desc.text)
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 if __name__ == "__main__":
